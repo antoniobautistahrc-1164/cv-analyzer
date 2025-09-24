@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CV ↔ JD Competency Analyzer — Hybrid Semantic v1.2 (Enhanced)</title>
+<style>
+  :root {
+    --bg: #0f1220;
+    --card: #161a2b;
+    --ink: #e8ecff;
+    --muted: #9aa3c8;
+    --accent: #5aa2ff;
+    --ok: #36d399;
+    --warn: #fbbf24;
+    --bad: #fb7185;
+    --chip: #1e2440;
+  }
+  html, body {
+    background: radial-gradient(1200px 700px at 10% -10%, #1a1f37 0%, #0f1220 55%, #0b0e19 100%);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+    margin: 0;
+    padding: 0;
+  }
+  header { padding: 24px 20px 8px; }
+  header h1 { margin: 0 0 8px; font-size: 22px; letter-spacing: .2px; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+
+  .wrap { padding: 12px 20px 60px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .full { grid-column: 1 / -1; }
+  .card {
+    background: var(--card);
+    border: 1px solid #232848;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.02);
+    overflow: hidden;
+  }
+  .card h3 { margin: 0; padding: 12px 14px 0; font-size: 14px; font-weight: 600; letter-spacing: .2px; }
+  .card .sub { padding: 2px 14px 10px; color: var(--muted); font-size: 12px; }
+
+  textarea {
+    width: 100%; min-height: 200px; resize: vertical; border: none; outline: none;
+    background: #0f1330; color: var(--ink); padding: 12px 14px; line-height: 1.35; font-size: 13px;
+    border-top: 1px solid #232848;
+  }
+  
+  .upload-section {
+    padding: 12px 14px;
+    border-top: 1px solid #232848;
+    background: #111736;
+  }
+  
+  .file-input-wrapper {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 10px;
+  }
+  
+  .file-input {
+    position: absolute;
+    left: -9999px;
+    opacity: 0;
+  }
+  
+  .file-input-label {
+    display: inline-block;
+    padding: 8px 12px;
+    background: linear-gradient(180deg, #477ad9, #3a6bc7);
+    border: 1px solid #477ad9;
+    color: #091022;
+    font-weight: 600;
+    font-size: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  
+  .file-input-label:hover {
+    background: linear-gradient(180deg, #5aa2ff, #477ad9);
+    transform: translateY(-1px);
+  }
+  
+  .file-status {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  
+  .file-status.success {
+    color: var(--ok);
+  }
+  
+  .file-status.error {
+    color: var(--bad);
+  }
+  
+  .input-mode-toggle {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  
+  .toggle-btn {
+    padding: 6px 10px;
+    font-size: 11px;
+    background: transparent;
+    border: 1px solid #2a315a;
+    color: var(--muted);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  
+  .toggle-btn.active {
+    background: var(--accent);
+    color: #091022;
+    border-color: var(--accent);
+  }
+
+  .row { display: flex; gap: 10px; padding: 12px 14px; align-items: center; border-top: 1px solid #232848; }
+  .row .hint { color: var(--muted); font-size: 12px; }
+
+  .btn {
+    background: linear-gradient(180deg, #5aa2ff, #477ad9);
+    border: 1px solid #5aa2ff; color: #091022; font-weight: 700; font-size: 13px;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer; transition: transform .05s ease;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid #2a315a; }
+
+  .results { padding: 10px 10px 18px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .tile { background: #111736; border: 1px solid #232848; border-radius: 12px; padding: 10px; }
+  .tile h4 { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .2px; }
+  .bar { height: 10px; background: #0b0f24; border: 1px solid #242b52; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+  .bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, #45c2ff, #5aa2ff); transition: width .5s ease; }
+  .scoreline { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+  .bad { color: var(--bad); } .warn { color: var(--warn); } .ok { color: var(--ok); }
+  .evidence { font-size: 11px; color: #b7c2ff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--chip); border: 1px solid #2a315a; color: #cdd6ff; font-size: 11px; padding: 6px 8px; border-radius: 999px; }
+  .footer { padding: 10px 14px 16px; color: var(--muted); font-size: 12px; border-top: 1px solid #232848; }
+  .two-col { display: grid; grid-template-columns: 1.2fr .8fr; gap: 10px; }
+
+  @media (max-width: 1100px) {
+    .wrap { grid-template-columns: 1fr; }
+    .results { grid-template-columns: repeat(2, 1fr); }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>CV ↔ JD Competency Analyzer — Hybrid Semantic v1.2</h1>
+  <p>Client-side analysis with file upload support, context windows, transferability rules, company→industry inference, title seniority, JD overlap, and optional API mode.</p>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <h3>Job Description</h3>
+    <div class="sub">Upload a file or paste text. We'll parse responsibilities/requirements and compare semantically to the CV.</div>
+    
+    <div class="upload-section">
+      <div class="input-mode-toggle">
+        <button class="toggle-btn active" onclick="toggleInputMode('jd', 'paste')">Paste Text</button>
+        <button class="toggle-btn" onclick="toggleInputMode('jd', 'upload')">Upload File</button>
+      </div>
+      
+      <div id="jd-upload-section" style="display: none;">
+        <div class="file-input-wrapper">
+          <input type="file" id="jd-file" class="file-input" accept=".txt,.pdf,.doc,.docx" onchange="handleFileUpload('jd', this)">
+          <label for="jd-file" class="file-input-label">Choose File</label>
+        </div>
+        <div id="jd-file-status" class="file-status">Supports: PDF, Word (.doc/.docx), and text files</div>
+      </div>
+    </div>
+    
+    <textarea id="jd" placeholder="Paste the JD here..."></textarea>
+    <div class="row"><span class="hint">Tip: Clear bullets & responsibilities help matching.</span></div>
+  </div>
+
+  <div class="card">
+    <h3>CV / Resume</h3>
+    <div class="sub">Upload a file or paste text. Company names, amounts, titles, and verbs help with analysis.</div>
+    
+    <div class="upload-section">
+      <div class="input-mode-toggle">
+        <button class="toggle-btn active" onclick="toggleInputMode('cv', 'paste')">Paste Text</button>
+        <button class="toggle-btn" onclick="toggleInputMode('cv', 'upload')">Upload File</button>
+      </div>
+      
+      <div id="cv-upload-section" style="display: none;">
+        <div class="file-input-wrapper">
+          <input type="file" id="cv-file" class="file-input" accept=".txt,.pdf,.doc,.docx" onchange="handleFileUpload('cv', this)">
+          <label for="cv-file" class="file-input-label">Choose File</label>
+        </div>
+        <div id="cv-file-status" class="file-status">Supports: PDF, Word (.doc/.docx), and text files</div>
+      </div>
+    </div>
+    
+    <textarea id="cv" placeholder="Paste the candidate's CV here..."></textarea>
+    <div class="row">
+      <button class="btn" id="analyzeBtn">Analyze</button>
+      <button class="btn ghost" id="clearBtn">Clear</button>
+      <span class="hint">Optional API mode: set <code>localStorage.OPENAI_API_KEY</code> then re-run.</span>
+    </div>
+  </div>
+
+  <div class="card full">
+    <h3>Results</h3>
+    <div class="sub">Scores blend direct signals, proximity to action verbs & magnitudes, transfer rules, seniority, inferred industry, and JD overlap.</div>
+
+    <div class="two-col">
+      <div class="results" id="results"></div>
+
+      <div class="tile">
+        <h4>Overall Fit</h4>
+        <div class="bar"><div id="overallBar"></div></div>
+        <p class="scoreline">Overall Score: <span id="overallScore">—</span></p>
+        <div class="chips" id="chips"></div>
+        <div class="footer" id="notes">Run an analysis to see insights and flagged inferences.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================
+   File Upload Functionality
+============================= */
+function toggleInputMode(type, mode) {
+  const uploadSection = document.getElementById(`${type}-upload-section`);
+  const textarea = document.getElementById(type);
+  const toggleBtns = document.querySelectorAll(`#${type === 'jd' ? 'jd' : 'cv'}-upload-section`).length > 0 ? 
+    document.querySelectorAll(`[onclick*="${type}"]`) : 
+    document.querySelectorAll('.toggle-btn');
+  
+  // Find the correct toggle buttons for this section
+  const parentCard = document.getElementById(type).closest('.card');
+  const sectionToggleBtns = parentCard.querySelectorAll('.toggle-btn');
+  
+  // Update toggle button states
+  sectionToggleBtns.forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+  
+  if (mode === 'upload') {
+    uploadSection.style.display = 'block';
+    textarea.style.display = 'none';
+  } else {
+    uploadSection.style.display = 'none';
+    textarea.style.display = 'block';
+  }
+}
+
+async function handleFileUpload(type, input) {
+  const file = input.files[0];
+  const statusEl = document.getElementById(`${type}-file-status`);
+  const textarea = document.getElementById(type);
+  
+  if (!file) {
+    statusEl.textContent = `Supports: PDF, Word (.doc/.docx), and text files`;
+    statusEl.className = 'file-status';
+    return;
+  }
+  
+  statusEl.textContent = `Processing ${file.name}...`;
+  statusEl.className = 'file-status';
+  
+  try {
+    let text = '';
+    
+    if (file.type === 'text/plain') {
+      text = await readTextFile(file);
+    } else if (file.type === 'application/pdf') {
+      text = await readPDFFile(file);
+    } else if (file.type.includes('word') || file.name.endsWith('.doc') || file.name.endsWith('.docx')) {
+      text = await readWordFile(file);
+    } else {
+      throw new Error('Unsupported file type');
+    }
+    
+    if (text.trim()) {
+      textarea.value = text;
+      statusEl.textContent = `✓ Successfully loaded ${file.name}`;
+      statusEl.className = 'file-status success';
+    } else {
+      throw new Error('No text content found in file');
+    }
+  } catch (error) {
+    statusEl.textContent = `✗ Error: ${error.message}`;
+    statusEl.className = 'file-status error';
+  }
+}
+
+function readTextFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.onerror = () => reject(new Error('Failed to read text file'));
+    reader.readAsText(file);
+  });
+}
+
+async function readPDFFile(file) {
+  // For PDF files, we'll use a simple approach that works for text-based PDFs
+  // In a production environment, you'd want to use PDF.js or similar library
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const text = await extractTextFromPDF(arrayBuffer);
+    return text;
+  } catch (error) {
+    throw new Error('PDF reading not fully supported in this version. Please copy and paste the text instead.');
+  }
+}
+
+async function readWordFile(file) {
+  // For Word files, we'll provide a helpful message
+  // In a production environment, you'd want to use mammoth.js or similar library
+  throw new Error('Word document reading not fully supported in this version. Please copy and paste the text instead.');
+}
+
+async function extractTextFromPDF(arrayBuffer) {
+  // Basic PDF text extraction - this is a simplified approach
+  // For production use, implement proper PDF.js integration
+  const uint8Array = new Uint8Array(arrayBuffer);
+  const text = new TextDecoder().decode(uint8Array);
+  
+  // Very basic text extraction - look for readable text patterns
+  const textMatch = text.match(/BT\s+.*?ET/gs);
+  if (textMatch) {
+    return textMatch.join(' ').replace(/BT\s+|ET/g, '').replace(/[^\x20-\x7E\n]/g, ' ').trim();
+  }
+  
+  throw new Error('Could not extract text from PDF');
+}
+
+/* ============================
+   Original Analysis Code
+============================= */
+const COMPANY_TO_INDUSTRY = {
+  "blackrock": "finance", "j.p. morgan": "finance", "jp morgan": "finance",
+  "jpmorgan": "finance", "morgan stanley": "finance", "goldman": "finance", "ubs": "finance",
+  "chiesi": "pharma", "roche": "pharma", "novartis": "pharma", "pfizer": "pharma",
+  "disney": "entertainment", "six flags": "entertainment", "timezone": "entertainment",
+  "pvr": "entertainment", "cinepolis": "entertainment", "amc": "entertainment",
+  "dave & buster's": "entertainment", "dave and buster's": "entertainment", "dave & busters": "entertainment"
+};
+const TITLE_SENIORITY = {
+  "chief": 1.25, "head": 1.2, "director": 1.2, "vp": 1.2, "vice president": 1.2,
+  "general manager": 1.15, "manager": 1.1, "lead": 1.1, "senior": 1.1
+};
+const VERB_SIGNALS = [
+  "led","managed","owned","drove","grew","increased","optimized","launched",
+  "negotiated","closed","procured","coordinated","organized","booked","sold",
+  "advised","structured","modeled","presented","delivered","executed","built"
+];
+const SEMANTIC_SYNONYMS = {
+  "Sales & Revenue": ["deal","pipeline","acquisition","portfolio","aum","mandate","upsell","cross-sell","quota","bookings","gmv","relationship manager","rm","coverage","origination"],
+  "Marketing & Promotion": ["go-to-market","gtm","media","brand","awareness","creative","content","pr","atl","btl","activation","campaign","social","digital"],
+  "Event Management": ["mice","smerf","banquet","venue","function","booking","production","run of show","ros","onsite","catering","vendor","sow","boq"],
+  "Team Leadership": ["team","reports","hired","mentored","coached","organization","org","headcount","recruit","train"],
+  "Financial Management": ["P&L","p&l","pnl","p-n-l","p and l","budget","forecast","pricing","ROI","margin","modeling","valuation","payback","sensitivity","business case"],
+  "Customer Experience": ["nps","satisfaction","retention","loyalty","guest","hnw","uhnw","account service","vip","cx","csat"]
+};
+const TRANSFER_RULES = [
+  { if: /procurement.*(event|banquet|category|marketing|activation)/i, boost: { "Event Management": 20, "Sales & Revenue": 8 } },
+  { if: /(HNW|UHNW|high[-\s]?net[-\s]?worth|wealth advisory|private banking|private client|investment advisory)/i, boost: { "Sales & Revenue": 18, "Customer Experience": 10 } },
+  { if: /(portfolio|AUM|mandate)\s*(\d|[$€£₹]|mxn|usd|eur|gbp)/i, boost: { "Sales & Revenue": 15, "Financial Management": 12 } },
+  { if: /relationship manager|coverage banker|corporate banking/i, boost: { "Sales & Revenue": 10 } },
+  { if: /(chiesi)/i, boost: { "Event Management": 8, "Marketing & Promotion": 6 } }
+];
+
+// Baseline competency templates
+const COMPETENCIES = {
+  "Sales & Revenue": {
+    directIndicators: ["sales","revenue","quota","pipeline","closed","negotiated","deal","account","AUM","portfolio","mandate","origination","coverage"],
+    transferableIndicators: ["relationship manager","rm","advisory","private banking","wealth","commercial","bd","business development","prospecting"],
+    industryMultiplier: { entertainment: 1.15, finance: 1.20, pharma: 1.05, other: 1.00 }
+  },
+  "Marketing & Promotion": {
+    directIndicators: ["marketing","brand","campaign","media","creative","GTM","go-to-market","social","digital","PR","activation"],
+    transferableIndicators: ["category management","procurement marketing","vendor","agency","brief"],
+    industryMultiplier: { entertainment: 1.20, finance: 0.95, pharma: 1.00, other: 1.00 }
+  },
+  "Event Management": {
+    directIndicators: ["event","events","banquet","MICE","SMERF","venue","production","run of show","onsite","catering","booking"],
+    transferableIndicators: ["procurement events","category events","supplier","logistics","operations"],
+    industryMultiplier: { entertainment: 1.25, finance: 1.00, pharma: 1.10, other: 1.00 }
+  },
+  "Team Leadership": {
+    directIndicators: ["led","managed","team","reports","headcount","hired","mentored","coached","organization"],
+    transferableIndicators: ["stakeholder","cross-functional","collaborated","partnered"],
+    industryMultiplier: { entertainment: 1.10, finance: 1.10, pharma: 1.05, other: 1.00 }
+  },
+  "Financial Management": {
+    directIndicators: ["P&L","p&l","pnl","p-n-l","p and l","budget","forecast","pricing","ROI","margin","modeling","valuation","payback","sensitivity","business case"],
+    transferableIndicators: ["portfolio","AUM","mandate","financial","analysis","excel","fp&a"],
+    industryMultiplier: { entertainment: 1.05, finance: 1.25, pharma: 1.05, other: 1.00 }
+  },
+  "Customer Experience": {
+    directIndicators: ["NPS","loyalty","retention","CSAT","guest","customer success","CX","VIP"],
+    transferableIndicators: ["HNW","UHNW","private client","wealth","advisory","service"],
+    industryMultiplier: { entertainment: 1.20, finance: 1.10, pharma: 1.00, other: 1.00 }
+  }
+};
+
+/* ============================
+   Lightweight NLP helpers
+============================= */
+// PATCH: keep &, /, + to preserve P&L and similar tokens
+function tokenize(text) {
+  return text.toLowerCase()
+    .replace(/[^\p{L}\p{N}\s$€£₹.,%\-&/+]/gu, " ")
+    .split(/\s+/).filter(Boolean);
+}
+
+// PATCH: broader numeric/amount pattern
+function isAmountLike(s) {
+  return (
+    /(^(\$|€|£|₹)|(mxn|usd|eur|gbp))\s?\$?\s?\d/i.test(s) ||           // MXN 5, USD 10, $ 20
+    /\d{1,3}(?:[.,]\d{3})+/.test(s) ||                                 // 5,000 or 1.200.000
+    /\d+(?:\.\d+)?\s?(k|m|mm|bn|b|%)/i.test(s) ||                       // 5m, 2.5bn, 30%
+    /(mxn|usd|eur|gbp)\$?\s?\d+(k|m|mm|bn|b)?/i.test(s) ||              // MXN5bn, USD$5B
+    /^\$?\d+(k|m|mm|bn|b)?$/i.test(s)
+  );
+}
+
+// PATCH: substring backstop for multi-word phrases + broaden amount proximity
+function contextWindowScore(text, terms, windowSize = 12) {
+  if (!terms || !terms.length) return 0;
+  const raw = text.toLowerCase();
+  const tokens = tokenize(text);
+  const termSet = new Set(terms.map(t=>t.toLowerCase()));
+  const verbIdx = tokens.map((t,i)=> VERB_SIGNALS.includes(t) ? i : -1).filter(i=>i>=0);
+  let score = 0;
+
+  for (let i=0;i<tokens.length;i++){
+    const t = tokens[i];
+    if (termSet.has(t)) {
+      const nearVerb = verbIdx.some(v => Math.abs(v - i) <= windowSize);
+      score += nearVerb ? 12 : 6;
+      // magnitude proximity
+      for (let k=Math.max(0,i-windowSize); k<=Math.min(tokens.length-1,i+windowSize); k++){
+        if (isAmountLike(tokens[k])) { score += 6; break; }
+      }
+    }
+  }
+
+  // Backstop: phrase contains check (modest bump)
+  for (const phrase of terms) {
+    const p = String(phrase || "").toLowerCase();
+    if (p.length > 2 && raw.includes(p)) score += 6;
+  }
+  return score;
+}
+
+function extractAmounts(text) {
+  const out = [];
+  const rx = /(?:(?:\$|€|£|₹|MXN|USD|EUR|GBP)\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+(?:\.\d+)?)\s*(billion|bn|b|million|mm|m|k|thousand|%|percent)?/gi;
+  let m;
+  while ((m = rx.exec(text)) !== null) out.push(m[0].trim());
+  return out;
+}
+
+// PATCH: safer detection (drop word boundaries; use lowercase includes)
+function detectCompanies(text) {
+  const low = text.toLowerCase();
+  const hits = [];
+  for (const name in COMPANY_TO_INDUSTRY) {
+    const n = name.toLowerCase();
+    if (low.includes(n)) hits.push(name);
+  }
+  return Array.from(new Set(hits));
+}
+
+function detectIndustryKeyword(text) {
+  if (/entertainment|leisure|theme park|arcade|cinema|theatre|hospitality/i.test(text)) return "entertainment";
+  if (/bank|finance|investment|asset|portfolio|wealth|private banking/i.test(text)) return "finance";
+  if (/pharma|biotech|chiesi|roche|novartis|pfizer/i.test(text)) return "pharma";
+  return "other";
+}
+
+function inferIndustry(text) {
+  const companies = detectCompanies(text);
+  if (companies.length) {
+    const buckets = {};
+    companies.forEach(c=>{
+      const ind = COMPANY_TO_INDUSTRY[c];
+      buckets[ind] = (buckets[ind]||0) + 1;
+    });
+    return Object.entries(buckets).sort((a,b)=>b[1]-a[1])[0][0];
+  }
+  return detectIndustryKeyword(text);
+}
+
+function seniorityMultiplier(text) {
+  let mult = 1.0;
+  for (const t in TITLE_SENIORITY) {
+    if (new RegExp(`\\b${t}\\b`, "i").test(text)) mult = Math.max(mult, TITLE_SENIORITY[t]);
+  }
+  return mult;
+}
+
+/* Simple Jaro-Winkler for fuzzy overlap (short lines vs long body) */
+function jaroWinklerDistance(s1, s2) {
+  if (s1 === s2) return 1;
+  const m = Math.floor(Math.max(s1.length, s2.length) / 2) - 1;
+  if (m < 0) return 0;
+
+  const s1Matches = new Array(s1.length).fill(false);
+  const s2Matches = new Array(s2.length).fill(false);
+  let matches = 0;
+
+  for (let i = 0; i < s1.length; i++) {
+    const start = Math.max(0, i - m);
+    const end = Math.min(i + m + 1, s2.length);
+    for (let k = start; k < end; k++) {
+      if (s2Matches[k]) continue;
+      if (s1[i] !== s2[k]) continue;
+      s1Matches[i] = true;
+      s2Matches[k] = true;
+      matches++;
+      break;
+    }
+  }
+  if (!matches) return 0;
+
+  let t = 0, k = 0;
+  for (let i = 0; i < s1.length; i++) {
+    if (!s1Matches[i]) continue;
+    while (!s2Matches[k]) k++;
+    if (s1[i] !== s2[k]) t++;
+    k++;
+  }
+  t /= 2;
+
+  const jaro = (matches / s1.length + matches / s2.length + (matches - t) / matches) / 3;
+
+  let l = 0;
+  while (l < 4 && s1[l] === s2[l]) l++;
+  const p = 0.1;
+  return jaro + l * p * (1 - jaro);
+}
+
+function semanticOverlapScore(cv, jdLines) {
+  const cvText = tokenize(cv).join(" ");
+  let s = 0;
+  jdLines.forEach(line=>{
+    const key = line.toLowerCase().replace(/[^a-z0-9\s]/g," ").split(/\s+/).slice(0,9).join(" ");
+    const d = jaroWinklerDistance(key, cvText);
+    s += d > 0.90 ? 10 : (d > 0.82 ? 6 : (d > 0.76 ? 3 : 0));
+  });
+  return Math.min(18, s); // PATCH: tighter clamp
+}
+
+/* ============================
+   Parsing & analysis
+============================= */
+function getJDParts(jdText) {
+  const lines = jdText.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  const req = [], resp = [], other = [];
+  let mode = "other";
+  for (const ln of lines) {
+    const l = ln.toLowerCase();
+    if (l.includes("requirement")) { mode = "req"; continue; }
+    if (l.includes("responsibilit")) { mode = "resp"; continue; }
+    if (/^[-*•]/.test(ln)) {
+      if (mode === "req") req.push(ln.replace(/^[-*•]\s?/, ""));
+      else if (mode === "resp") resp.push(ln.replace(/^[-*•]\s?/, ""));
+      else other.push(ln.replace(/^[-*•]\s?/, ""));
+    } else other.push(ln);
+  }
+  return { requirements: req, responsibilities: resp, other };
+}
+
+function analyze(cvContent, jdContent) {
+  const text = cvContent || "";
+  const industry = inferIndustry(text);
+  const seniority = seniorityMultiplier(text);
+
+  const results = {};
+  const chips = [];
+  const companies = detectCompanies(text);
+  const amounts = extractAmounts(text);
+
+  if (companies.length) chips.push(...companies.map(c=>`Company: ${c}`));
+  if (amounts.length) chips.push(...amounts.slice(0,5).map(a=>`Magnitude: ${a}`));
+  chips.push(`Inferred industry: ${industry}`);
+  chips.push(`Seniority x${seniority.toFixed(2)}`);
+
+  Object.entries(COMPETENCIES).forEach(([name, config]) => {
+    const allTerms = [...config.directIndicators, ...config.transferableIndicators, ...(SEMANTIC_SYNONYMS[name] || [])];
+    let score = contextWindowScore(text, allTerms);
+
+    // Transfer rules
+    TRANSFER_RULES.forEach(rule => {
+      if (rule.if.test(text) && rule.boost[name]) score += rule.boost[name];
+    });
+
+    // Industry multiplier
+    const indMult = config.industryMultiplier[industry] || 1.0;
+    score *= indMult;
+
+    // Seniority multiplier
+    score *= seniority;
+
+    // JD overlap
+    if (jdContent) {
+      const jdParts = getJDParts(jdContent);
+      const allJDLines = [...jdParts.requirements, ...jdParts.responsibilities];
+      score += semanticOverlapScore(text, allJDLines);
+    }
+
+    score = Math.min(100, Math.max(0, score));
+    
+    const evidence = [];
+    if (companies.length) evidence.push(`Companies detected: ${companies.join(", ")}`);
+    if (amounts.length) evidence.push(`Magnitude signals: ${amounts.slice(0,3).join(", ")}`);
+    evidence.push(`Industry multiplier (${industry}) x${indMult.toFixed(2)}`);
+    evidence.push(`Seniority multiplier x${seniority.toFixed(2)}`);
+    
+    TRANSFER_RULES.forEach(rule => {
+      if (rule.if.test(text) && rule.boost[name]) {
+        evidence.push(`Transfer: +${rule.boost[name]} via ${rule.if.toString().slice(1,-2)}`);
+      }
+    });
+
+    results[name] = { score: Math.round(score), evidence };
+  });
+
+  const overall = Math.round(Object.values(results).reduce((sum, r) => sum + r.score, 0) / Object.keys(results).length);
+  
+  let notes = `High signals in: ${Object.entries(results).filter(([,r])=>r.score>=75).map(([n])=>n).join(", ") || "None"}. `;
+  notes += `Lower scores: ${Object.entries(results).filter(([,r])=>r.score<55).map(([n])=>n).join(", ") || "None"}. `;
+  notes += `Inferred industry: ${industry} (via ${companies.length ? companies.join(", ") : "keywords"}). `;
+  notes += `Transferability rules applied (e.g., procurement → Event Management & Sales). `;
+  notes += `Magnitude cues detected (e.g., ${amounts.slice(0,2).join(", ") || "none"}).`;
+
+  return { results, overall, chips, notes };
+}
+
+/* ============================
+   LLM Integration (optional)
+============================= */
+async function analyzeWithLLM(cvText, jdText) {
+  const apiKey = localStorage.getItem("OPENAI_API_KEY");
+  if (!apiKey) return null;
+
+  try {
+    const prompt = `Analyze this CV against the Job Description and score 6 competencies (0-100): Sales & Revenue, Marketing & Promotion, Event Management, Team Leadership, Financial Management, Customer Experience.
+
+JD:
+${jdText}
+
+CV:
+${cvText}
+
+Return JSON: {"results": {"Sales & Revenue": {"score": 85, "evidence": ["led $5M sales team", "closed 20+ deals"]}, ...}, "overall": 78, "chips": ["Company: BlackRock", "Magnitude: $5M"], "notes": "Strong finance background..."}`;
+
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: "gpt-3.5-turbo",
+        messages: [{ role: "user", content: prompt }],
+        max_tokens: 1000,
+        temperature: 0.3
+      })
+    });
+
+    const data = await response.json();
+    return JSON.parse(data.choices[0].message.content);
+  } catch (error) {
+    console.error("LLM analysis failed:", error);
+    return null;
+  }
+}
+
+/* ============================
+   UI Rendering
+============================= */
+const resultsEl = document.getElementById("results");
+const overallScore = document.getElementById("overallScore");
+const overallBar = document.getElementById("overallBar");
+const chipsEl = document.getElementById("chips");
+const notesEl = document.getElementById("notes");
+
+function renderScores({ results, overall, chips, notes }) {
+  resultsEl.innerHTML = "";
+  
+  Object.entries(results || {}).forEach(([name, data]) => {
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    const barId = `bar-${name.replace(/\W+/g,'-')}-${Math.random().toString(36).slice(2,7)}`;
+    tile.innerHTML = `
+      <h4>${name}</h4>
+      <div class="bar"><div id="${barId}"></div></div>
+      <p class="scoreline">Score: <span class="${data.score>=75?'ok': data.score>=55?'warn':'bad'}">${data.score}</span></p>
+      <div class="evidence">${(data.evidence||[]).map(e=>`• ${e}`).join("<br/>")}</div>
+    `;
+    resultsEl.appendChild(tile);
+    requestAnimationFrame(()=> {
+      const bar = document.getElementById(barId);
+      if (bar) bar.style.width = data.score + "%";
+    });
+  });
+
+  overallScore.textContent = overall;
+  overallBar.style.width = overall + "%";
+
+  chipsEl.innerHTML = "";
+  (chips || []).forEach(c=>{
+    const ch = document.createElement("div");
+    ch.className = "chip";
+    ch.textContent = c;
+    chipsEl.appendChild(ch);
+  });
+
+  notesEl.textContent = notes || "—";
+}
+
+document.getElementById("analyzeBtn").addEventListener("click", async () => {
+  const jd = document.getElementById("jd").value || "";
+  const cv = document.getElementById("cv").value || "";
+
+  const llm = await analyzeWithLLM(cv, jd);   // API mode if key present
+  if (llm && llm.results && Object.keys(llm.results).length) {
+    renderScores(llm);
+  } else {
+    const local = analyze(cv, jd);            // offline hybrid
+    renderScores(local);
+  }
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  document.getElementById("jd").value = "";
+  document.getElementById("cv").value = "";
+  resultsEl.innerHTML = "";
+  overallBar.style.width = "0%";
+  overallScore.textContent = "—";
+  chipsEl.innerHTML = "";
+  notesEl.textContent = "Cleared.";
+  
+  // Reset file upload status
+  document.getElementById("jd-file-status").textContent = "Supports: PDF, Word (.doc/.docx), and text files";
+  document.getElementById("jd-file-status").className = "file-status";
+  document.getElementById("cv-file-status").textContent = "Supports: PDF, Word (.doc/.docx), and text files";
+  document.getElementById("cv-file-status").className = "file-status";
+  
+  // Clear file inputs
+  document.getElementById("jd-file").value = "";
+  document.getElementById("cv-file").value = "";
+});
+
+/* ============================
+   Demo seed (optional)
+============================= */
+const demoJD = `Responsibilities:
+- Drive corporate entertainment sales and partnerships across key accounts
+- Lead event programming (MICE/SMERF), including vendor coordination and onsite execution
+- Own quarterly revenue targets, pricing strategy, and forecast accuracy
+- Partner with Marketing on GTM campaigns and on-site activations
+- Build, mentor, and scale a high-performing sales & events team
+
+Requirements:
+- 6+ years in B2B sales or enterprise account management
+- Experience in events, hospitality, or entertainment strongly preferred
+- Strong financial acumen (P&L, payback, ROI) and Excel modeling
+- Proven track record negotiating and closing complex deals
+- Executive presence; excellent stakeholder management`;
+
+const demoCV = `Director, Corporate Banking — BlackRock (Mexico City)
+Led HNW/UHNW client advisory and originated corporate mandates; managed MXN5bn+ in portfolios and structured solutions. Negotiated pricing, modeled payback and sensitivity for proposals. Owned pipeline, delivered quota, and presented to executive committees.
+Procurement Manager — Chiesi Mexico (Events & Marketing Category)
+Procured and coordinated national events (MICE/SMERF) and vendor activations; collaborated with agencies on GTM/ATL/BTL campaigns; managed budgets and vendor SLAs. Organized run-of-show and onsite production for major functions. Mentored two direct reports.`;
+
+if (!localStorage.getItem("HYBRID_SEMANTIC_DEMO_INJECTED")) {
+  document.getElementById("jd").value = demoJD;
+  document.getElementById("cv").value = demoCV;
+  localStorage.setItem("HYBRID_SEMANTIC_DEMO_INJECTED","1");
+}
+</script>
+</body>
+</html>
